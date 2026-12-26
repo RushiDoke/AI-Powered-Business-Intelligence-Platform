@@ -9,7 +9,10 @@ def process_and_analyze(filepath):
     """Handles FR-1, FR-2, FR-3, FR-5, and FR-6"""
     
     if filepath.endswith('.csv'):
-        df = pd.read_csv(filepath, encoding='windows-1252')
+        try:
+            df = pd.read_csv(filepath, encoding='utf-8-sig')
+        except UnicodeDecodeError:
+            df = pd.read_csv(filepath, encoding='windows-1252')
     else:
         df = pd.read_excel(filepath)
         

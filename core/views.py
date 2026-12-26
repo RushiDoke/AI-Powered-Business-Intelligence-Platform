@@ -1,5 +1,4 @@
 import os
-import json
 from django.shortcuts import render, redirect
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -22,8 +21,8 @@ def dashboard(request):
 
     context = {
         'kpis': kpis,
-        'chart_labels': json.dumps(chart_data.get('labels', [])),
-        'chart_values': json.dumps(chart_data.get('values', [])),
+        'chart_labels': chart_data.get('labels', []),
+        'chart_values': chart_data.get('values', []),
         'anomalies': anomalies
     }
     return render(request, 'core/dashboard.html', context)
@@ -33,7 +32,16 @@ def upload_dataset(request):
         file = request.FILES['file']
         from .models import User
         user, _ = User.objects.get_or_create(username='admin', role='ADMIN')
-        Dataset.objects.create(name=file.name, file=file, uploaded_by=user)
+        if not file.name.lower().endswith(('.csv', '.xlsx', '.xls')):
+            return render(request, 'core/upload.html', {'error': 'Please upload a CSV or Excel file.'})
+        dataset = Dataset.objects.create(name=file.name, file=file, uploaded_by=user)
+        try:
+            process_and_analyze(dataset.file.path)
+        except Exception:
+            # Remove files that cannot be analysed, so the dashboard keeps working
+            dataset.file.delete(save=False)
+            dataset.delete()
+            return render(request, 'core/upload.html', {'error': 'Could not analyse this file. Check the column names and values.'})
         return redirect('dashboard')
     return render(request, 'core/upload.html')
 

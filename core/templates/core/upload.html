@@ -8,6 +8,7 @@
     <div class="container mt-5">
         <div class="card shadow-sm p-4 mx-auto" style="max-width: 500px;">
             <h4 class="mb-4">Import Dataset</h4>
+            {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
             <form method="POST" enctype="multipart/form-data">
                 {% csrf_token %}
                 <div class="mb-3">
